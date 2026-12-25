@@ -7,6 +7,6 @@
 # pip (pydantic-core, needed by fastapi, is compiled with Rust: pkg install rust)
 boto3>=1.44
 fastapi>=0.168
-uvicorn>=0.40
+uvicorn>=0.58.0
 segno>=1.6          # QR codes for Drive share links (pure Python)
 yt-dlp              # Drive Vídeos: YouTube to MP4 / MP3 / transcript (ytdl.py), uses ffmpeg
