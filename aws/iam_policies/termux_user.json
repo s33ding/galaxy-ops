@@ -23,13 +23,13 @@
             "Resource": "arn:aws:lambda:us-east-1:408411726795:function:ec2-control"
         },
         {
-            "Sid": "ReadTelegramSecrets",
+            "Sid": "ReadBedrockChatKey",
             "Effect": "Allow",
             "Action": [
                 "ssm:GetParameter",
                 "ssm:GetParameters"
             ],
-            "Resource": "arn:aws:ssm:us-east-1:408411726795:parameter/termux-tel-*"
+            "Resource": "arn:aws:ssm:us-east-1:408411726795:parameter/termux-bedrock-*"
         }
     ]
 }

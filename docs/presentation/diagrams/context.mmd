@@ -1,0 +1,11 @@
+flowchart LR
+  user([You, in a browser<br/>at home]) --> pc
+  subgraph casa [Home network]
+    pc[PC<br/>gatekeeper with a lock]
+    a9[A9 phone<br/>files and AI]
+    a32[A32 phone<br/>data pipelines]
+  end
+  pc --> a9
+  pc --> a32
+  a9 -- only asks:<br/>is the pattern right? --> nuvem[AWS cloud<br/>keeps the secrets]
+  nuvem -- alerts on every error --> tg([Telegram])

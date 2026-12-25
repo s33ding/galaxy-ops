@@ -1,138 +1,111 @@
-// three.js login background in the galaxyops colors: charcoal slate, sage rings/grid, orange radar sweep,
-// crosshair and drifting embers. Desktop only: phones/touch screens and low-power devices keep the static
-// radar image from the CSS (three.js is not even downloaded there). Stops when logged in or the tab is hidden.
+// three.js backgrounds (one module per animation in ./backgrounds/, see its README.md).
+//   Login screen: "radar", desktop only (phones and low-power devices get the plain CSS gradient, three.js is not
+//   even downloaded there).
+//   Home screen: the animation chosen in Configurações (app.js sets body.home-anim + data-home-anim="<id>").
+//   With a wallpaper too (body.has-wallpaper) it is drawn over the photo: transparent clear colour, no fog.
+//   This one also runs on phones, lighter (fewer objects, pixel ratio 1), because the user asked for it.
+// Stops when nothing needs it (other pages, hidden tab). Colours follow the theme ("drive:theme" event).
 const phone = matchMedia("(pointer: coarse), (max-width: 800px)").matches;
 const lowPower = (navigator.hardwareConcurrency || 8) <= 2 || navigator.connection?.saveData;
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const canvas = document.getElementById("bg");
+const body = document.body;
 
-if (phone || lowPower || !canvas) {
-  canvas?.remove();
-} else {
-  const THREE = await import("three");
-  const SAGE = 0x9fb2a5, SAGE_DIM = 0x4f5f57, ORANGE = 0xff7a1a, BG = 0x1c2321;
+let THREE = null, renderer = null, current = null, currentId = null, loading = null;
+const mouse = { x: 0, y: 0 };
+let last = 0, t0 = 0;
 
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "low-power" });
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
-  renderer.setClearColor(BG, 1);
-  const scene = new THREE.Scene();
-  scene.fog = new THREE.Fog(BG, 18, 55);
-  const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 200);
-  camera.position.set(0, 9, 22);
-  camera.lookAt(0, 0, 0);
+// which animation the page wants right now (null = none)
+function wanted() {
+  if (!canvas || document.hidden) return null;
+  const b = body.classList;
+  if (!b.contains("logged-in")) return phone || lowPower ? null : "radar";
+  if (b.contains("home-mode") && b.contains("home-anim")) return /^[a-z0-9-]{1,40}$/.test(body.dataset.homeAnim || "") ? body.dataset.homeAnim : null;
+  return null;
+}
 
-  const radar = new THREE.Group();
-  radar.rotation.x = -Math.PI / 2.35;          // tilted disc, like a table display
-  scene.add(radar);
+function palette() {
+  const css = getComputedStyle(document.documentElement);
+  const c = (name, fallback) => new THREE.Color((css.getPropertyValue(name) || fallback).trim() || fallback);
+  return { SAGE: c("--muted", "#86938c"), SAGE_DIM: c("--surface-3", "#3a4542"), ORANGE: c("--accent", "#ff7a1a"),
+           BG: c("--bg", "#1c2321"), GRID2: c("--surface-2", "#313b38"), EMBER: c("--accent-2", "#ff9447") };
+}
 
-  const line = (color, opacity) => new THREE.LineBasicMaterial({ color, transparent: true, opacity });
-  const ring = (r, color, opacity, dashed = false) => {
-    const pts = [];
-    for (let i = 0; i <= 192; i++) { const a = (i / 192) * Math.PI * 2; pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(a) * r, 0)); }
-    const g = new THREE.BufferGeometry().setFromPoints(pts);
-    const m = dashed ? new THREE.LineDashedMaterial({ color, transparent: true, opacity, dashSize: 0.35, gapSize: 0.3 }) : line(color, opacity);
-    const l = new THREE.Line(g, m);
-    if (dashed) l.computeLineDistances();
-    return l;
-  };
-  // rings
-  [2, 4, 6, 8].forEach((r, i) => radar.add(ring(r, SAGE, 0.5 - i * 0.07)));
-  radar.add(ring(9.6, SAGE, 0.35, true));
-  radar.add(ring(11.5, SAGE_DIM, 0.35));
-  // ticks around the outer ring
-  const ticks = [];
-  for (let i = 0; i < 120; i++) {
-    const a = (i / 120) * Math.PI * 2, r1 = 10.2, r2 = i % 10 ? 10.5 : 10.9;
-    ticks.push(new THREE.Vector3(Math.cos(a) * r1, Math.sin(a) * r1, 0), new THREE.Vector3(Math.cos(a) * r2, Math.sin(a) * r2, 0));
+function dispose(scene) {
+  scene.traverse((o) => {
+    o.geometry?.dispose();
+    [].concat(o.material || []).forEach((m) => m.dispose());
+  });
+}
+
+function resize() {
+  if (!renderer) return;
+  renderer.setSize(innerWidth, innerHeight, false);
+  if (current) { current.camera.aspect = innerWidth / innerHeight; current.camera.updateProjectionMatrix(); }
+}
+
+function frame(now) {
+  const t = (now - t0) / 1000, dt = Math.min((now - last) / 1000, 0.05);
+  last = now;
+  current.update(t, dt, mouse);
+  renderer.render(current.scene, current.camera);
+}
+
+async function load(id) {
+  THREE ??= await import("three");
+  if (!renderer) {
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: !phone, powerPreference: "low-power" });
+    renderer.setPixelRatio(phone ? 1 : Math.min(devicePixelRatio, 1.5));
+    addEventListener("resize", resize);
   }
-  radar.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ticks), line(SAGE, 0.45)));
-  // cross lines
-  const cross = [];
-  for (let i = 0; i < 8; i++) { const a = (i / 8) * Math.PI * 2; cross.push(new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.cos(a) * 9.6, Math.sin(a) * 9.6, 0)); }
-  radar.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(cross), line(SAGE, 0.12)));
-  // orange sweep (fading wedge) + leading edge
-  const sweep = new THREE.Group();
-  const wedge = new THREE.Mesh(
-    new THREE.CircleGeometry(9.6, 48, 0, 0.75),
-    new THREE.ShaderMaterial({
-      transparent: true, depthWrite: false, side: THREE.DoubleSide,
-      uniforms: { color: { value: new THREE.Color(ORANGE) } },
-      vertexShader: "varying vec2 vP; void main(){ vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }",
-      fragmentShader: "uniform vec3 color; varying vec2 vP; void main(){ float a = atan(vP.y, vP.x); float t = clamp(a / 0.75, 0.0, 1.0); float r = length(vP) / 9.6; gl_FragColor = vec4(color, pow(t, 2.2) * 0.42 * (0.35 + 0.65 * r)); }",
-    })
-  );
-  sweep.add(wedge);
-  const edge = new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, 0, 0), new THREE.Vector3(Math.cos(0.75) * 9.6, Math.sin(0.75) * 9.6, 0)]), line(ORANGE, 0.95));
-  sweep.add(edge);
-  radar.add(sweep);
-  // centre crosshair (orange corners)
-  const c = 0.55, k = 0.22, corners = [];
-  for (const [sx, sy] of [[1, 1], [-1, 1], [-1, -1], [1, -1]]) {
-    corners.push(new THREE.Vector3(sx * c, sy * c, 0), new THREE.Vector3(sx * (c - k), sy * c, 0),
-                 new THREE.Vector3(sx * c, sy * c, 0), new THREE.Vector3(sx * c, sy * (c - k), 0));
-  }
-  radar.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(corners), line(ORANGE, 0.9)));
-  // blips that light up when the sweep passes
-  const blips = [];
-  for (let i = 0; i < 7; i++) {
-    const a = Math.random() * Math.PI * 2, r = 2.5 + Math.random() * 6.5;
-    const m = new THREE.Mesh(new THREE.CircleGeometry(0.12, 16), new THREE.MeshBasicMaterial({ color: ORANGE, transparent: true, opacity: 0 }));
-    m.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.01);
-    m.userData.angle = a;
-    radar.add(m);
-    blips.push(m);
-  }
-  // floor grid (sage, faint)
-  const grid = new THREE.GridHelper(90, 45, SAGE_DIM, 0x2b3532);
-  grid.position.y = -1.2;
-  grid.material.transparent = true;
-  grid.material.opacity = 0.35;
-  scene.add(grid);
-  // embers
-  const N = 260, pos = new Float32Array(N * 3), speed = new Float32Array(N);
-  for (let i = 0; i < N; i++) { pos[i * 3] = (Math.random() - 0.5) * 50; pos[i * 3 + 1] = Math.random() * 14 - 2; pos[i * 3 + 2] = (Math.random() - 0.5) * 30; speed[i] = 0.2 + Math.random() * 0.6; }
-  const emberGeo = new THREE.BufferGeometry();
-  emberGeo.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  const embers = new THREE.Points(emberGeo, new THREE.PointsMaterial({ color: 0xff9447, size: 0.07, transparent: true, opacity: 0.65, depthWrite: false }));
-  scene.add(embers);
-
-  const mouse = { x: 0, y: 0 };
-  addEventListener("pointermove", (e) => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; });
-  function resize() { renderer.setSize(innerWidth, innerHeight, false); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
-  addEventListener("resize", resize);
+  const v = body.dataset.homeAnimV ? `?v=${encodeURIComponent(body.dataset.homeAnimV)}` : "";
+  const mod = await import(`./backgrounds/${id}.js${id === body.dataset.homeAnim ? v : ""}`);
+  const P = palette();
+  const next = mod.create(THREE, P, { light: phone || lowPower });
+  if (current) dispose(current.scene);
+  current = next;
+  currentId = id;
+  current.fog = current.scene.fog;   // kept to restore it after an overlay
+  overlay = null;
   resize();
+}
 
-  const clock = new THREE.Clock();
-  const SWEEP_SPEED = 0.35;      // rad/s: one turn every ~18 s
-  function frame() {
-    const dt = Math.min(clock.getDelta(), 0.05), t = clock.elapsedTime;
-    sweep.rotation.z = -t * SWEEP_SPEED;
-    const lead = ((sweep.rotation.z % (Math.PI * 2)) + Math.PI * 2 + 0.75) % (Math.PI * 2);
-    for (const b of blips) {
-      const d = (lead - b.userData.angle + Math.PI * 4) % (Math.PI * 2);   // angle behind the sweep edge
-      b.material.opacity = d < 2.2 ? 0.9 * (1 - d / 2.2) : 0;
-    }
-    for (let i = 0; i < N; i++) {
-      pos[i * 3 + 1] += speed[i] * dt * 0.6;
-      pos[i * 3] += Math.sin(t * 0.3 + i) * dt * 0.08;
-      if (pos[i * 3 + 1] > 12) pos[i * 3 + 1] = -2;
-    }
-    emberGeo.attributes.position.needsUpdate = true;
-    radar.rotation.z = t * 0.01;
-    camera.position.x += (mouse.x * 4 - camera.position.x) * 0.02;
-    camera.position.y += (9 - mouse.y * 3 - camera.position.y) * 0.02;
-    camera.lookAt(0, 0, 0);
-    renderer.render(scene, camera);
-  }
+// over a wallpaper: see-through background and no fog (fog would paint the far half in the theme colour)
+let overlay = null;
+function setOverlay(on) {
+  if (!current || overlay === on) return;
+  overlay = on;
+  current.scene.fog = on ? null : current.fog;
+  renderer.setClearColor(palette().BG, on ? 0 : 1);
+  current.scene.traverse((o) => [].concat(o.material || []).forEach((m) => { m.needsUpdate = true; }));   // fog on/off = new shader
+}
 
-  document.body.classList.add("has-3d");
-  const active = () => !document.body.classList.contains("logged-in") && !document.hidden;
-  function update() {
-    if (!active()) renderer.setAnimationLoop(null);
-    else if (reduceMotion) frame();
-    else renderer.setAnimationLoop(frame);
+async function update() {
+  const id = wanted();
+  if (!id) { renderer?.setAnimationLoop(null); return; }
+  if (id !== currentId) {
+    renderer?.setAnimationLoop(null);
+    const job = (loading = load(id).catch((e) => { console.warn("background", id, e); currentId = null; }));
+    await job;
+    if (job !== loading || wanted() !== id || currentId !== id) return;   // something changed while loading
   }
-  new MutationObserver(update).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  setOverlay(body.classList.contains("logged-in") && body.classList.contains("has-wallpaper"));
+  if (!body.classList.contains("has-3d")) body.classList.add("has-3d");   // add() rewrites the attribute even when present: the observer would loop
+  if (reduceMotion) { last = t0 = performance.now(); frame(t0); renderer.setAnimationLoop(null); }
+  else { last = t0 = t0 || performance.now(); renderer.setAnimationLoop(frame); }
+}
+
+if (canvas) {
+  addEventListener("pointermove", (e) => { mouse.x = e.clientX / innerWidth - 0.5; mouse.y = e.clientY / innerHeight - 0.5; });
+  addEventListener("drive:theme", () => {
+    if (!current) return;
+    const P = palette();
+    current.retheme?.(P);
+    current.fog = current.scene.fog || current.fog;
+    if (overlay) current.scene.fog = null;
+    renderer.setClearColor(P.BG, overlay ? 0 : 1);
+  });
+  new MutationObserver(update).observe(body, { attributes: true, attributeFilter: ["class", "data-home-anim"] });
   document.addEventListener("visibilitychange", update);
   update();
 }

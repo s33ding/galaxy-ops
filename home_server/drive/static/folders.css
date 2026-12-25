@@ -1,0 +1,119 @@
+/* Home folders (folders.js): section header, edit mode (wobble), editor dialog. */
+.my-folders { width: min(980px, 100%); margin: clamp(1.6rem, 4vh, 2.6rem) auto 0; }
+.my-folders > header { display: flex; align-items: center; justify-content: space-between; margin: 0 .4rem 1.1rem; }
+.my-folders h2 { margin: 0; font-size: 1.05rem; font-weight: 600; color: var(--text-2); letter-spacing: -.01em; }
+.folders-grid { width: 100%; }
+.emoji { font-size: 2.3rem; line-height: 1; }
+.app.is-hidden { opacity: .45; }
+.app.over .app-icon { outline: 3px solid var(--accent); outline-offset: 3px; }
+.app.dragging { opacity: .35; }
+.app.wiggle .app-icon { animation: wiggle .5s ease-in-out infinite alternate; }
+.app.wiggle:nth-child(2n) .app-icon { animation-delay: -.2s; }
+@keyframes wiggle { from { transform: rotate(-2.2deg); } to { transform: rotate(2.2deg); } }
+.my-folders.editing > header h2::after { content: "  · toque para editar, arraste para ordenar"; font-weight: 400; color: var(--muted); font-size: .85rem; }
+
+.folder-editor { width: min(460px, 94vw); max-height: 92vh; overflow: auto; }
+.folder-editor h2 { margin-bottom: 1rem; }
+.fe-top { display: flex; align-items: center; gap: 1rem; margin-bottom: 1.1rem; }
+.fe-top .app-icon { width: 72px; height: 72px; border-radius: 20px; flex: none; }
+.fe-top .app-icon svg { width: 34px; height: 34px; }
+.fe-top .emoji { font-size: 2rem; }
+.fe-name, .fe-emoji { display: grid; gap: .3rem; font-size: .82rem; color: var(--muted); flex: 1; }
+.fe-name input, .fe-emoji input { margin: 0; }
+.fe-label { font-size: .82rem; color: var(--muted); margin: .9rem 0 .4rem; }
+.fe-icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 6px; }
+.fe-icon { height: 44px; padding: 0; border-radius: 12px; background: var(--surface); color: var(--text-2); border: 1px solid var(--line); }
+.fe-icon:hover { background: var(--surface-2); }
+.fe-icon.on { background: var(--accent-soft); color: var(--accent-2); border-color: var(--accent); }
+.fe-icon svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.fe-emoji { margin-top: .7rem; max-width: 160px; flex: none; }
+.fe-hues { display: flex; flex-wrap: wrap; gap: 8px; }
+.fe-hue { width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 2px solid transparent; }
+.fe-hue.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--bg-2) inset; }
+.fe-check { display: flex; align-items: center; gap: .6rem; margin: 1rem 0 .4rem; font-size: .92rem; }
+.fe-check input { width: auto; }
+.fe-move { display: flex; gap: .5rem; margin-top: .6rem; }
+@media (max-width: 700px), (pointer: coarse) and (max-width: 900px) {
+  .my-folders { padding: 0 .1rem; }
+  .my-folders .home-grid { grid-template-columns: repeat(3, 1fr); }
+  .emoji { font-size: 1.9rem; }
+  .my-folders.editing > header h2::after { content: ""; }
+}
+
+/* hold to edit: the icon shrinks a little while the finger is down */
+.folders-grid .app { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+.folders-grid .app.holding .app-icon { transform: scale(.9); transition: transform .5s ease; }
+
+/* rename pencil on the folder buttons of the gallery view */
+.chip .chip-rename { margin-left: .25rem; padding: .1rem .4rem; border-radius: 8px; font-size: .8rem; opacity: .5; cursor: pointer; }
+.chip:hover .chip-rename, .chip .chip-rename:focus-visible { opacity: 1; background: var(--surface-3); }
+@media (pointer: coarse) { .chip .chip-rename { opacity: .85; } }
+body.selecting .chip-rename { display: none; }
+
+/* icons in the Arquivos list and in the gallery's folder buttons */
+.fi { flex: none; width: 2.4rem; height: 2.4rem; border-radius: 10px; display: grid; place-items: center; color: #fff; overflow: hidden;
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, .18); }
+.fi svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+.fi .emoji { font-size: 1.3rem; }
+.fi.thumb { background: var(--surface-2); }
+.fi.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.fi.editable { cursor: pointer; transition: transform var(--dur) var(--ease); }
+.fi.editable:hover { transform: scale(1.08); }
+.chip .fi { width: 1.9rem; height: 1.9rem; border-radius: 50%; }
+.chip .fi svg { width: 16px; height: 16px; }
+.chip .fi .emoji { font-size: 1rem; }
+@media (max-width: 700px), (pointer: coarse) and (max-width: 900px) { .name .fi { width: 2.6rem; height: 2.6rem; } }
+
+/* model picker on the AI page */
+.ai-model { margin-left: auto; width: auto; max-width: 55%; padding: .4rem 1.6rem .4rem .8rem; font-size: .85rem; border-radius: var(--pill); }
+.ai-model:disabled { opacity: .8; cursor: default; }
+
+/* Música follows the active theme (its colours come from the theme variables, not from Spotify's palette).
+   Loaded after style.css, so these win; delete this block to get the old Spotify colours back. */
+.media.music { --sp-green: var(--accent); --sp-bg: var(--bg); background: var(--bg); }
+.sp-hero { background: linear-gradient(180deg, hsl(var(--h) 38% 28%), var(--bg) 88%); }
+.sp-hero.home { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 30%, var(--bg-2)), var(--bg) 88%); }
+.sp-actions { background: none; }
+.sp-kicker, .sp-hero h1, .sp-section h2, .sp-card, .sp-tt b, .sp-icon, .sp-rowplay, .player-info b { color: var(--text); }
+.sp-hero p, .sp-back, .sp-tracks, .player-extra { color: var(--text-2); }
+.sp-back:hover { color: var(--text); }
+.sp-card small { color: var(--muted); }
+.sp-play { background: var(--accent); color: var(--accent-ink); }
+.sp-play:hover { background: var(--accent-2); }
+.sp-icon.on { filter: drop-shadow(0 0 4px var(--accent)); }
+.sp-card { background: var(--surface); }
+.sp-card:hover { background: var(--surface-2); }
+.sp-headrow { border-bottom-color: var(--line-2); }
+.sp-row.track:hover { background: var(--surface); }
+.sp-row.playing .sp-tt b, .sp-row.playing .n { color: var(--accent); }
+.player { background: var(--bg-2); border-top-color: var(--line-2); }
+.player-ctl .big, .player-ctl .big:hover { background: var(--text); color: var(--bg); }
+.player-ctl .on { color: var(--accent); }
+.player-seek input, .player-extra input { accent-color: var(--accent); }
+
+/* The music hero also uses the class "home": keep the home-screen styles (centred column) away from it. */
+.media.music .sp-hero.home { width: auto; min-height: 0; margin: 0 auto; max-width: 1400px; display: flex; flex-direction: row; justify-content: flex-start;
+  align-items: flex-end; text-align: left; padding: 4.5rem clamp(1rem, 4vw, 2rem) 1.5rem; }
+@media (max-width: 700px) { .media.music .sp-hero.home { flex-direction: column; align-items: flex-start; padding-top: 2rem; } }
+
+/* drag and drop moves (move.js) */
+.drop-target { outline: 2px solid var(--accent) !important; outline-offset: -2px; background: var(--accent-soft) !important; border-radius: 10px; }
+.dragging { opacity: .4; }
+.drag-badge { position: fixed; top: -100px; left: -100px; padding: .35rem .8rem; border-radius: var(--pill); background: var(--accent); color: var(--accent-ink); font-weight: 600; font-size: .9rem; }
+tr[draggable="true"], .tile[draggable="true"], .chip[draggable="true"] { cursor: grab; }
+.toast .undo { margin-left: .9rem; padding: .2rem .7rem; font-size: .82rem; }
+.mover { width: min(420px, 94vw); max-height: 80vh; display: flex; flex-direction: column; }
+.mover[open] { display: flex; }
+.mv-path { font-size: .82rem; margin: -.1rem 0 .7rem; overflow-wrap: anywhere; }
+.mv-list { display: grid; gap: .35rem; overflow: auto; max-height: 46vh; }
+.mv-row { justify-content: flex-start; text-align: left; border-radius: var(--r-sm); font-weight: 500; padding: .65rem .9rem; }
+@media (max-width: 700px), (pointer: coarse) and (max-width: 900px) { .mover { width: 100vw; max-width: 100vw; margin: auto 0 0; border-radius: var(--r-lg) var(--r-lg) 0 0; } }
+
+/* Cofre: "🔒 Trancar" in the Pastas header, then tap a folder */
+.folders-tools { display: flex; gap: .4rem; }
+.my-folders.locking > header h2::after { content: "  · toque na pasta para trancar"; font-weight: 400; color: var(--muted); font-size: .85rem; }
+.app.lock-pick { position: relative; }
+.app.lock-pick .app-icon { box-shadow: 0 0 0 2px color-mix(in srgb, var(--accent) 70%, transparent); }
+.lock-badge { position: absolute; top: -.2rem; right: calc(50% - 2.6rem); width: 1.9rem; height: 1.9rem; border-radius: 50%; display: grid; place-items: center;
+  font-size: .95rem; background: var(--accent); box-shadow: 0 2px 8px rgba(0, 0, 0, .35); pointer-events: none; }
+@media (max-width: 700px) { .my-folders.locking > header h2::after { content: ""; } }

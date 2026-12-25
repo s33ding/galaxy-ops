@@ -5,6 +5,7 @@
 | `adb/` | Android Debug Bridge | PC and Termux |
 | `scrcpy/` | Screen mirroring and control | PC |
 | `uad-ng/` | Bloatware remover | PC |
+| `androidmic/` | Phone as PC microphone | PC |
 
 Install everything on a PC with `./install_android_tools.sh`, or see each folder's README.
 

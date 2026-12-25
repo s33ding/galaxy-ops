@@ -89,7 +89,12 @@ def memory() -> dict:
     for line in _read("/proc/meminfo").splitlines():
         k, _, v = line.partition(":")
         info[k] = int(v.split()[0]) if v.split() else 0
-    total, avail = info.get("MemTotal", 0), info.get("MemAvailable", info.get("MemFree", 0))
+    total = info.get("MemTotal", 0)
+    # Same "used" as htop. Old kernels (this phone: 3.10) have no MemAvailable: then buffers and page cache
+    # count as free, like htop does: free + buffers + cached + SReclaimable - Shmem.
+    cache = info.get("Cached", 0) + info.get("SReclaimable", 0) - info.get("Shmem", 0)
+    avail = info.get("MemAvailable", info.get("MemFree", 0) + info.get("Buffers", 0) + cache)
+    avail = max(0, min(avail, total))
     st, sf = info.get("SwapTotal", 0), info.get("SwapFree", 0)
     return {"total_mb": total // 1024, "used_mb": (total - avail) // 1024, "available_mb": avail // 1024,
             "swap_total_mb": st // 1024, "swap_used_mb": (st - sf) // 1024}
@@ -116,7 +121,19 @@ def battery() -> dict:
             "temp_c": temp / 10 if temp >= 0 else None}
 
 
+_svc: dict = {"t": 0.0, "data": None}
+
+
 def services() -> list:
+    """Service status costs two subprocesses (~100 ms on the phone): refreshed at most every 15 s."""
+    now = time.monotonic()
+    if _svc["data"] is None or now - _svc["t"] > 15:
+        _svc.update(t=now, data=_services())
+    drive = {"name": "drive", "up": True, "uptime_s": int(now - START)}
+    return [s for s in _svc["data"] if s["name"] != "drive"] + [drive]
+
+
+def _services() -> list:
     out = []
     env = dict(os.environ, SVDIR=SVDIR)
     try:

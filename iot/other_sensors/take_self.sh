@@ -1,3 +1,4 @@
+#!/data/data/com.termux/files/usr/bin/bash
 termux-camera-photo -c 1 img/output.jpge 
 output_file="img/output.jpge"
 

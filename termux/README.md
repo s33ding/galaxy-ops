@@ -5,7 +5,8 @@
 | `termux_setup.sh` | Full upgrade, base tools (openssh, git, python, jq, termux-api, android-tools), starts sshd on port 8022. Set `PUBKEY="ssh-ed25519 ..."` to authorize a PC key. |
 | `configuring_termux.sh` | Original setup: python, pip, awscli, `aws configure`, vim, openssh. |
 | `create_bashrc.sh` + `my_bashrc.txt` | Install the custom `~/.bashrc`. |
-| `ssh-on.sh` / `ssh-off.sh` | Turn sshd on (kept alive by termux-services) or off. Copied to the start folder (Downloads). |
+| `sync_phones.sh` (run on the PC) | Same bashrc, `Download/Scripts/tools` (`ssh-on/off.sh`, `ssh_con.sh`), `~/.ssh/config` and phone-to-phone keys on a9, a32 and s21. |
+| `ssh-on.sh` / `ssh-off.sh` | Turn sshd on (kept alive by termux-services) or off. Copied to `Download/Scripts/tools/`. |
 | `install_postgres.sh` | PostgreSQL 18 on localhost:5432. Currently **uninstalled**. See below. |
 | `install_seaweedfs.sh` | SeaweedFS (S3-compatible object storage + filer). Currently **uninstalled**; `--uninstall` removes it. See below. |
 | `con_termux.sh` | Print the SSH command from a JSON file pointed to by `$TERMUX_CRED`. |
@@ -72,6 +73,31 @@ crewai-shell                     # bash in Debian with the crewai venv, in the c
 crewai-run python my_crew.py     # one command; $HOME, /storage/emulated/0 and ~/.aws are shared
 ```
 
+## Airflow (`install_airflow.sh`, installed on the A32)
+Debian via proot-distro, venv `/opt/airflow`, official constraints file (Linux wheels such as google-re2), providers
+postgres, amazon and sqlite. `airflow standalone` runs as the termux-services service `airflow`, LocalExecutor,
+examples off, low parallelism for the phone's RAM. It listens on 127.0.0.1:8085 only and has no login of its own:
+open it at https://galaxy.ops/airflow/, where Caddy requires a Drive session (see `home_server/galaxy_ops/README.md`).
+
+Workspace `/storage/emulated/0/Download/data_eng` (visible in file managers and in the Drive):
+| Folder | What |
+|---|---|
+| `airflow/` | AIRFLOW_HOME: `airflow.db` (SQLite, WAL), logs, `airflow.cfg` with the secrets blanked |
+| `dags/` | DAG files, scanned every minute (`hello_phone.py` is a sample) |
+| `sqlite/` | SQLite databases to analyze |
+
+Secrets stay in Termux `~/.config/airflow` (mode 600), not in shared storage: `fernet_key` (encrypts passwords in
+Airflow connections, so keep it: losing it makes saved connections unreadable), `jwt_secret`, `api_secret_key`.
+Postgres connections: add them in the UI (Admin > Connections), the password is stored encrypted. AWS: put a
+profile in Termux `~/.aws` (shared into Debian); no keys in Airflow connections.
+
+```
+bash install_airflow.sh                  # safe to re-run; AIRFLOW_VERSION=... to change version
+airflow-run airflow dags list            # CLI inside Debian (15-30 s per command on the phone)
+sv restart airflow                       # logs: tail -f $PREFIX/var/log/sv/airflow/current
+```
+Backup: `sv down airflow`, copy `data_eng/airflow/airflow.db` and `~/.config/airflow/fernet_key`, `sv up airflow`.
+
 ## sshd always on: `ssh-on.sh` / `ssh-off.sh`
 Both live in the start folder (`/storage/emulated/0/Download`). `/sdcard` cannot run files directly, so call them
 with `bash` or with the aliases:
@@ -89,9 +115,9 @@ ssh-off     # same as: bash ssh-off.sh
 
 Install on a new phone:
 ```
-cp termux/ssh-on.sh termux/ssh-off.sh /storage/emulated/0/Download/
+mkdir -p /storage/emulated/0/Download/Scripts/tools && cp termux/ssh-on.sh termux/ssh-off.sh /storage/emulated/0/Download/Scripts/tools/
 pkg install termux-services     # then close and reopen Termux once
-bash /storage/emulated/0/Download/ssh-on.sh
+bash /storage/emulated/0/Download/Scripts/tools/ssh-on.sh
 ```
 Check: `sv status sshd` (inside Termux). If you turn sshd off, `../ssh_con.sh` can still bring it back over USB,
 because it types `sshd` into Termux through adb.
@@ -182,6 +208,19 @@ How it works and tips:
   `Alt+h` is Home, `Alt+b` is Back, `Alt+p` is Power, `Alt+r` rotates. Drag an APK onto the window to install it, or any other file to copy it to `/sdcard/Download`.
 - Same Wi-Fi power-saving issue as SSH: if `adb connect` times out, wake the phone (unlock it) and try again.
 - Only SSH, no screen: `ssh termux` over Wi-Fi needs no adb at all.
+
+## Same setup on every phone: `sync_phones.sh` (run on the PC)
+
+```bash
+termux/sync_phones.sh            # a9, a32 and s21 (unreachable phones are skipped)
+termux/sync_phones.sh s21        # one phone
+```
+It installs `my_bashrc.txt`, copies `ssh-on.sh`, `ssh-off.sh` and `ssh_con.sh` to `Download/Scripts/tools/`, writes
+`~/.ssh/config` (`Host a9 a32 s21`), creates the phone key `~/.ssh/id_ed25519` if missing and puts the other phones'
+keys in `~/.ssh/authorized_keys` with full shell access. Old files are kept as `*.bak.<date>`.
+From any phone: `a9`, `a32`, `s21` (aliases for `ssh_con.sh <phone>`, Wi-Fi only) or `ssh <phone>`.
+The A9 sshd also has the Drive access list (`sshd_config.d/10-allowlist.conf`, Drive > Configurações > Acesso):
+a phone needs "SSH" ticked there to reach the A9.
 
 ## `ssh_con.sh` (repo root, run on the PC)
 One command to get into Termux, whatever the connection state:

@@ -7,8 +7,12 @@
   <title>Drive · galaxy.ops</title>
   <link rel="icon" type="image/png" href="assets/favicon.png">
   <link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
+  <script>document.documentElement.dataset.theme = localStorage.getItem("drive.theme") || "galaxy";</script>
   <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
-  <link rel="stylesheet" href="style.css?v=202612122333">
+  <link rel="stylesheet" href="style.css?v=cd24405c8f">
+  <link rel="stylesheet" href="carousel.css?v=a177d31220">
+  <link rel="stylesheet" href="folders.css?v=c5fec37b6c">
+  <link rel="stylesheet" href="network.css?v=82f1e24800">
 </head>
 <body>
   <canvas id="bg" aria-hidden="true"></canvas>
@@ -25,6 +29,10 @@
       </div>
       <button type="submit" id="login-btn">Entrar</button>
     </form>
+    <div id="pattern-login" class="pattern-login" hidden>
+      <canvas id="pattern-pad" aria-label="Desenhe seu padrão" role="img"></canvas>
+      <p class="muted small">Desenhe seu padrão · envia 2 s depois de parar</p>
+    </div>
     <p id="login-error" class="error" role="alert"></p>
     <p id="login-lock" class="lock" hidden></p>
   </main>
@@ -36,8 +44,7 @@
       <nav id="sections" class="tabs sections" aria-label="Seção">
         <a class="tab" data-sec="home" href="#/">Início</a>
         <a class="tab" data-sec="files" href="#/local/">Arquivos</a>
-        <a class="tab" data-sec="cinema" href="#/cinema">🎬<span class="lbl"> Cinema</span></a>
-        <a class="tab" data-sec="music" href="#/music">♫<span class="lbl"> Música</span></a>
+        <a class="tab" data-sec="sqlite" href="#/sqlite">🗄<span class="lbl"> SQLite</span></a>
       </nav>
       <nav id="stores" class="tabs" aria-label="Armazenamento"></nav>
       <div class="search">
@@ -79,6 +86,7 @@
       <div id="selbar" class="selbar" hidden>
         <span id="sel-count">0 selecionados</span>
         <button id="sel-all" class="secondary">Selecionar tudo</button>
+        <button id="sel-rename" class="secondary" hidden>Renomear</button>
         <button id="sel-delete" class="danger">Apagar</button>
         <button id="sel-cancel" class="secondary">Cancelar</button>
       </div>
@@ -107,6 +115,8 @@
 
     <footer class="statusbar" id="statusbar" title="Clique para abrir o SITREP">
       <span><i class="dot"></i><span class="hide-sm"> Online</span></span>
+      <span id="status-ip" title="Endereço do Drive na rede Wi-Fi">--</span>
+      <button id="qr-open" class="qr-btn" title="QR code para abrir o Drive em outro celular" aria-label="QR code do Drive">▦ QR</button>
       <span id="status-store" class="hide-sm">—</span>
       <span id="status-count" class="hide-sm"></span>
       <span class="grow"></span>
@@ -142,12 +152,19 @@
         <button id="preview-prev" class="icon-btn" title="Anterior (←)" aria-label="Anterior">‹</button>
         <button id="preview-next" class="icon-btn" title="Próximo (→)" aria-label="Próximo">›</button>
         <button id="preview-share" class="icon-btn" title="Compartilhar por QR code" aria-label="Compartilhar por QR code">⤴</button>
+        <button id="preview-wall" class="icon-btn" title="Usar como papel de parede da tela inicial" aria-label="Usar como papel de parede" hidden>🖼</button>
+        <button id="preview-crop" class="icon-btn" title="Recortar" aria-label="Recortar" hidden>✂</button>
+        <button id="preview-rename" class="icon-btn" title="Renomear" aria-label="Renomear">✎</button>
         <button id="preview-delete" class="icon-btn danger" title="Apagar (Delete)" aria-label="Apagar">🗑</button>
         <a id="preview-download" class="button small" title="Baixar">▼ Baixar</a>
         <button id="preview-close" class="icon-btn" title="Fechar (Esc)" aria-label="Fechar">✕</button>
       </div>
     </header>
-    <div id="preview-body"></div>
+    <div id="preview-stage">
+      <div id="preview-body"></div>
+      <button id="preview-side-prev" class="preview-side prev" title="Anterior (←)" aria-label="Anterior">‹</button>
+      <button id="preview-side-next" class="preview-side next" title="Próximo (→)" aria-label="Próximo">›</button>
+    </div>
   </dialog>
 
   <!-- telemetry -->
@@ -249,6 +266,9 @@
     <div class="theater-bar">
       <button id="theater-close" class="icon-btn" title="Fechar (Esc)" aria-label="Fechar">✕</button>
       <span id="theater-title"></span>
+      <button id="theater-compress" class="icon-btn" title="Comprimir este vídeo (720p)" aria-label="Comprimir">🗜</button>
+      <a id="theater-download" class="icon-btn" title="Baixar este vídeo no aparelho" aria-label="Baixar" download>⬇</a>
+      <button id="theater-private" class="icon-btn" title="Mover para a pasta Private" aria-label="Mover para Private">🔒</button>
       <button id="theater-next" class="icon-btn" title="Próximo" aria-label="Próximo">⏭</button>
     </div>
   </dialog>
@@ -256,7 +276,8 @@
   <!-- music player bar (stays while you browse) -->
   <div id="player" class="player" hidden>
     <audio id="audio" preload="metadata"></audio>
-    <div class="player-info"><b id="player-title">—</b><span id="player-sub" class="muted"></span></div>
+    <div class="player-now"><span id="player-art" class="player-art"></span>
+      <div class="player-info"><b id="player-title">—</b><span id="player-sub" class="muted"></span></div></div>
     <div class="player-ctl">
       <button id="p-shuffle" class="icon-btn" title="Aleatório" aria-label="Aleatório">🔀</button>
       <button id="p-prev" class="icon-btn" title="Anterior" aria-label="Anterior">⏮</button>
@@ -265,13 +286,20 @@
       <button id="p-repeat" class="icon-btn" title="Repetir" aria-label="Repetir">🔁</button>
     </div>
     <div class="player-seek"><span id="p-cur">0:00</span><input id="p-seek" type="range" min="0" max="1000" value="0" aria-label="Posição"><span id="p-dur">0:00</span></div>
-    <button id="p-close" class="icon-btn" title="Fechar player" aria-label="Fechar player">✕</button>
+    <div class="player-extra">
+      <span aria-hidden="true">🔊</span><input id="p-vol" type="range" min="0" max="100" value="100" aria-label="Volume">
+      <button id="p-close" class="icon-btn" title="Fechar player" aria-label="Fechar player">✕</button>
+    </div>
   </div>
 
   <div id="toasts" class="toasts" aria-live="polite"></div>
 
   <script type="module" src="bg.js"></script>
-  <script type="module" src="app.js?v=202612122333"></script>
-  <script type="module" src="media.js?v=202612122333"></script>
+  <script type="module" src="app.js?v=5f8847681c"></script>
+  <script type="module" src="media.js?v=57ed877f22"></script>
+  <script type="module" src="carousel.js?v=b128f38eca"></script>
+  <script type="module" src="folders.js?v=0ef20eaf35"></script>
+  <script type="module" src="network.js?v=20534c2f44"></script>
+  <script type="module" src="move.js?v=1856db5987"></script>
 </body>
 </html>

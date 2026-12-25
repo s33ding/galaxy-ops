@@ -1,0 +1,43 @@
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Sid": "Logs",
+            "Effect": "Allow",
+            "Action": [
+                "logs:CreateLogStream",
+                "logs:PutLogEvents"
+            ],
+            "Resource": "arn:aws:logs:us-east-1:061364001327:log-group:/aws/lambda/galaxy-ops-login:*"
+        },
+        {
+            "Sid": "Secrets",
+            "Effect": "Allow",
+            "Action": "ssm:GetParameter",
+            "Resource": [
+                "arn:aws:ssm:us-east-1:061364001327:parameter/binary-house",
+                "arn:aws:ssm:us-east-1:061364001327:parameter/termux-tel-bot-token",
+                "arn:aws:ssm:us-east-1:061364001327:parameter/termux-tel-chat-id"
+            ]
+        },
+        {
+            "Sid": "Backoff",
+            "Effect": "Allow",
+            "Action": [
+                "dynamodb:GetItem",
+                "dynamodb:PutItem",
+                "dynamodb:Query"
+            ],
+            "Resource": [
+                "arn:aws:dynamodb:us-east-1:061364001327:table/galaxy-ops-login-backoff",
+                "arn:aws:dynamodb:us-east-1:061364001327:table/galaxy-ops-alerts"
+            ]
+        },
+        {
+            "Sid": "ReadVerifier",
+            "Effect": "Allow",
+            "Action": "sts:AssumeRole",
+            "Resource": "arn:aws:iam::408411726795:role/galaxy-ops-verifier-read"
+        }
+    ]
+}

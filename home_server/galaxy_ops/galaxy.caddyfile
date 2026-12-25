@@ -18,10 +18,28 @@ hello.galaxy.ops {
 # Main site = Drive: password-protected Downloads (nginx + Python + three.js on the phone)
 galaxy.ops, drive.galaxy.ops, https://{$LAN_IP:192.168.15.13} {
 	import galaxy_tls
-	reverse_proxy {$PHONE_IP:192.168.15.51}:8090 {
-		flush_interval -1
-		transport http {
-			response_header_timeout 1h
+
+	# Airflow on the A32 (no password of its own): only for a logged-in Drive session (pattern login).
+	# Caddy asks the Drive with the browser's cookie; 401 -> back to the Drive login page.
+	# Path: SSH tunnel airflow-tunnel.service (PC 127.0.0.1:18085 -> phone 127.0.0.1:8085).
+	redir /airflow /airflow/ 308
+	handle /airflow/* {
+		forward_auth {$PHONE_IP:192.168.15.51}:8090 {
+			uri /api/stores
+			@denied status 401 403
+			handle_response @denied {
+				redir * / 302
+			}
+		}
+		reverse_proxy 127.0.0.1:18085
+	}
+
+	handle {
+		reverse_proxy {$PHONE_IP:192.168.15.51}:8090 {
+			flush_interval -1
+			transport http {
+				response_header_timeout 1h
+			}
 		}
 	}
 }

@@ -1,0 +1,15 @@
+# Coverage gate for the security-critical modules (login lockout, access list, share links, scanner scope,
+# read-only SQL browser, pattern Lambda). CI fails below fail_under. Raise it as tests are added; see docs/assessment.md.
+[run]
+include =
+    home_server/drive/access.py
+    home_server/drive/backoff.py
+    home_server/drive/dbview.py
+    home_server/drive/netscan.py
+    home_server/drive/shares.py
+    home_server/drive/sqlite_auth.py
+    tools/aws/galaxy_ops_login/lambda_function.py
+
+[report]
+show_missing = false
+fail_under = 60

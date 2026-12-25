@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Galaxy.ops: old phones as a home server</title>
+<style>
+  @page { size: 1920px 1080px; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { background: #0a0a0d; }
+  body { font-family: "Noto Sans", "Helvetica Neue", Arial, sans-serif; color: #ececf0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .slide { width: 1920px; height: 1080px; padding: 90px 120px 80px; position: relative; overflow: hidden; page-break-after: always; break-after: page;
+           background: radial-gradient(1200px 700px at 85% 110%, rgba(192,57,43,.20), transparent 60%), radial-gradient(900px 600px at -10% -10%, rgba(192,57,43,.10), transparent 60%), #0a0a0d; }
+  .slide:last-child { page-break-after: auto; break-after: auto; }
+  .slide::after { content: attr(data-n); position: absolute; right: 120px; bottom: 50px; color: #6a6a74; font-size: 22px; }
+  .slide::before { content: "galaxy.ops"; position: absolute; left: 120px; bottom: 50px; color: #6a6a74; font-size: 22px; letter-spacing: .08em; }
+  .tag { display: inline-block; color: #ff5a4a; border: 1px solid #7a2a22; background: rgba(192,57,43,.12); border-radius: 999px; padding: 6px 20px; font-size: 22px; letter-spacing: .18em; text-transform: uppercase; margin-bottom: 28px; }
+  h1 { font-size: 104px; line-height: 1.05; font-weight: 800; letter-spacing: -.02em; }
+  h2 { font-size: 64px; line-height: 1.1; font-weight: 750; margin-bottom: 40px; letter-spacing: -.01em; }
+  h3 { font-size: 34px; color: #ff6b5b; margin-bottom: 14px; }
+  p, li { font-size: 32px; line-height: 1.45; color: #d4d4da; }
+  .lead { font-size: 40px; color: #bdbdc5; max-width: 1400px; margin-top: 30px; }
+  ul { list-style: none; }
+  li { padding-left: 42px; position: relative; margin-bottom: 18px; }
+  li::before { content: ""; position: absolute; left: 0; top: 18px; width: 16px; height: 16px; border-radius: 50%; background: #c0392b; box-shadow: 0 0 14px rgba(192,57,43,.8); }
+  b, strong { color: #fff; }
+  code { font-family: "JetBrains Mono", "DejaVu Sans Mono", monospace; font-size: .85em; color: #ffb3a8; background: rgba(255,255,255,.06); padding: 2px 10px; border-radius: 8px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 60px; align-items: start; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 36px; }
+  .card { background: rgba(255,255,255,.035); border: 1px solid #2a2a33; border-radius: 22px; padding: 34px 38px; }
+  .card p { font-size: 28px; }
+  .big { font-size: 96px; font-weight: 800; color: #ff5a4a; line-height: 1; }
+  .muted { color: #8a8a94; }
+  table { border-collapse: collapse; width: 100%; font-size: 28px; }
+  th, td { text-align: left; padding: 18px 22px; border-bottom: 1px solid #26262e; vertical-align: top; }
+  th { color: #ff6b5b; font-weight: 700; font-size: 24px; letter-spacing: .1em; text-transform: uppercase; }
+  td:first-child { color: #fff; font-weight: 650; white-space: nowrap; }
+  table.tight th, table.tight td { padding: 11px 18px; }
+  .fig { display: flex; justify-content: center; align-items: center; height: 760px; }
+  .fig img { width: 100%; height: 100%; object-fit: contain; }
+  .shot-tall { height: 820px; width: auto; border-radius: 18px; border: 1px solid #3a1a1a; box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 60px rgba(192,57,43,.15); }
+  .shot { width: 100%; border-radius: 18px; border: 1px solid #3a1a1a; box-shadow: 0 30px 80px rgba(0,0,0,.6), 0 0 60px rgba(192,57,43,.15); }
+  .warn { border-color: #7a2a22; background: rgba(192,57,43,.08); }
+  .ok { color: #58d68d; } .bad { color: #ff6b5b; }
+  .cover { display: flex; flex-direction: column; justify-content: center; align-items: flex-start; }
+  .cover h1 span { color: #ff3b2f; text-shadow: 0 0 40px rgba(255,59,47,.45); }
+</style>
+</head>
+<body>
+
+<section class="slide cover" data-n="1">
+  <div class="tag">Personal project · home + cloud</div>
+  <h1>Galaxy<span>.ops</span></h1>
+  <p class="lead">Two old Android phones, no root, running as a home server, with a few cloud services where they help security.</p>
+  <p class="muted" style="margin-top:80px">Roberto · github.com/s33ding/galaxy-ops</p>
+</section>
+
+<section class="slide" data-n="2">
+  <div class="tag">Home + cloud</div>
+  <h2>What lives where</h2>
+  <div class="grid2" style="gap:50px">
+    <div class="card">
+      <h3>🏠 At home (phones and PC)</h3>
+      <p>Files, photos, books and videos.</p>
+      <p>The website (Drive), the data pipelines (Airflow) and the AI that runs on the PC.</p>
+      <p>The list of who may connect.</p>
+    </div>
+    <div class="card">
+      <h3>☁️ In the cloud (AWS)</h3>
+      <p>The secrets.</p>
+      <p>The login check, kept off the phone on purpose.</p>
+      <p>The alerts and the cloud AI.</p>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-n="3">
+  <div class="tag">Why a phone works</div>
+  <h2>Android is Linux</h2>
+  <div class="grid3">
+    <div class="card"><h3>🐧 Linux underneath</h3><p>Android runs on the Linux kernel. With the right tools, a phone becomes a real Linux server.</p></div>
+    <div class="card"><h3>💻 Termux</h3><p>A Linux terminal on the phone, no root: it installs packages and runs SSH, nginx, Python and the Drive.</p></div>
+    <div class="card"><h3>🔌 ADB</h3><p>Android's developer tool. Over USB or Wi-Fi the PC mirrors the screen, types into Termux and brings SSH back by itself. It also removes preinstalled apps that collect data intrusively.</p></div>
+  </div>
+  <p class="lead" style="margin-top:50px; font-size:30px; max-width:1680px">💡 A phone is a full computer: in 2022 the hacker behind the GTA VI leak had no laptop and broke into Rockstar using only his phone and a smart TV in a hotel room. <span class="muted" style="font-size:22px">BBC, 2023</span></p>
+</section>
+
+<section class="slide" data-n="4">
+  <div class="tag">Power, cost and batteries</div>
+  <h2>Low power, low cost</h2>
+  <div class="grid3">
+    <div class="card"><h3>⚡ ARM</h3><p>Phone processors are built to use little power. I already had the phones, so what is left is the electricity bill.</p></div>
+    <div class="card"><h3>☁️ On AWS</h3><p>An ARM machine with 4 GB (EC2 t4g.medium) costs about <b>US$ 24.50/month</b> each, compute only.</p><p class="muted" style="font-size:20px">On-demand, us-east-1, US$ 0.0336/h, Dec 2026.</p></div>
+    <div class="card"><h3>🔌 Alexa smart plugs</h3><p>They switch charging on and off by themselves: charging 24/7 can swell the battery, and a flat phone shuts down and does not come back.</p></div>
+  </div>
+</section>
+
+<section class="slide" data-n="5">
+  <div class="tag">Overview</div>
+  <h2>How the pieces connect</h2>
+  <div class="fig" style="height:700px"><img src="img/context.svg" alt="Overview"></div>
+</section>
+
+<section class="slide" data-n="6">
+  <div class="tag">Drive · login</div>
+  <div class="grid2" style="grid-template-columns: 1040px 1fr; align-items:center; gap:70px">
+    <img class="shot" style="width:1040px" src="../security/img/drive-login.png" alt="Login screen">
+    <div>
+      <h2 style="font-size:56px">Log in by drawing</h2>
+      <ul>
+        <li>Log in with a drawn pattern, like on a phone.</li>
+        <li>The 5th mistake locks it, and each lock lasts longer.</li>
+        <li>Every mistake sends an alert to my Telegram.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-n="7">
+  <div class="tag">Drive · home</div>
+  <div class="grid2" style="grid-template-columns: auto 1fr; align-items:center; gap:70px">
+    <img class="shot-tall" style="height:820px" src="img/drive-menu.png" alt="Home menu">
+    <div>
+      <h2 style="font-size:56px">The home menu</h2>
+      <ul>
+        <li>Shortcuts: files, databases, settings, network and AI.</li>
+        <li>The phone's folders become icons.</li>
+        <li>At the bottom, the phone's live status.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-n="8">
+  <div class="tag">Drive · status</div>
+  <div class="grid2" style="grid-template-columns: 1040px 1fr; align-items:center; gap:70px">
+    <img class="shot" style="width:1040px" src="img/drive-sitrep.png" alt="Phone status">
+    <div>
+      <h2 style="font-size:56px">How the phone is doing</h2>
+      <ul>
+        <li>CPU, memory, battery and temperature.</li>
+        <li>Which services are up.</li>
+        <li>The heaviest processes.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-n="9">
+  <div class="tag">Drive · media</div>
+  <h2>Library and videos</h2>
+  <div class="grid2" style="gap:50px; align-items:start">
+    <div><img class="shot" src="img/drive-livro.png" alt="Library (data blurred)"><p style="margin-top:24px">Books with cover and author; read in the browser or download.</p></div>
+    <div><img class="shot" src="img/drive-videos.png" alt="Videos"><p style="margin-top:24px">The phone's videos; paste a YouTube link to watch or download.</p></div>
+  </div>
+  <p class="muted" style="font-size:22px; margin-top:16px">Book data blurred and a saved link hidden in the screenshots.</p>
+</section>
+
+<section class="slide" data-n="10">
+  <div class="tag">Security · network</div>
+  <div class="grid2" style="grid-template-columns: auto 1fr; align-items:center; gap:70px">
+    <img class="shot-tall" style="height:800px" src="img/drive-rede.png" alt="Network and access list">
+    <div>
+      <h2 style="font-size:56px">Who is on the network, and who gets in</h2>
+      <ul>
+        <li><b>Radar:</b> lists the devices on the home network.</li>
+        <li><b>Access list:</b> I tick who may open the site and who may use the terminal.</li>
+        <li>Anyone not ticked is blocked by the phone itself.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-n="11">
+  <div class="tag">Security · login</div>
+  <h2>How the pattern is protected</h2>
+  <div class="fig" style="height:270px"><img src="img/seal.svg" alt="Pattern protection"></div>
+  <div class="grid3" style="margin-top:30px">
+    <div class="card"><h3>Fingerprint</h3><p>The pattern is never stored, only a "fingerprint" of it that is slow to compute on purpose.</p></div>
+    <div class="card"><h3>Sealed envelope</h3><p>The fingerprint sits in a sealed envelope; any tampering shows.</p></div>
+    <div class="card"><h3>Key kept elsewhere</h3><p>Envelope in one cloud account, key in another. The phone holds neither.</p></div>
+  </div>
+  <p style="margin-top:28px; font-size:28px">✍️ A drawing can also be written in Japanese characters: the path 1-5-9 becomes <b>あおけ</b> or <b>一五九</b>. It is a disguise for writing the pattern down without it looking like one; the real protection is the three layers above.</p>
+</section>
+
+<section class="slide" data-n="12">
+  <div class="tag">Security · vault</div>
+  <div class="grid2" style="grid-template-columns: auto 1fr; align-items:center; gap:70px">
+    <img class="shot-tall" style="height:780px" src="img/drive-cofre.png" alt="Open vault">
+    <div>
+      <h2 style="font-size:56px">File vault</h2>
+      <ul>
+        <li>Locks a file or folder with a second drawing.</li>
+        <li>The password is made in the cloud, only for the right drawing, and never stays on the phone.</li>
+        <li>Before deleting the original, it checks that the locked copy opens.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section class="slide" data-n="13">
+  <div class="tag">Improvements</div>
+  <h2>What was done, and why</h2>
+  <table style="font-size:25px">
+    <tr><th>Improvement</th><th>Why</th><th>Live?</th></tr>
+    <tr><td>Services on the home network only</td><td>the A9 no longer gets security updates</td><td class="ok">yes</td></tr>
+    <tr><td>Pattern checked in the cloud</td><td>stored on the phone, a 3×3 pattern would be cracked in seconds</td><td class="ok">yes</td></tr>
+    <tr><td>Lockout + alert</td><td>slow down guessing and tell me about it</td><td class="ok">yes</td></tr>
+    <tr><td>Radar + access list</td><td>the phone has no firewall of its own</td><td class="ok">yes</td></tr>
+    <tr><td>Pipelines only after login</td><td>Airflow has no password of its own</td><td class="ok">yes</td></tr>
+    <tr><td>HTTPS on direct access too</td><td>going straight to the phone's IP (not through the PC) was unencrypted: a test could read the login on the network</td><td class="ok">yes</td></tr>
+    <tr><td>Browser protection rules</td><td>the site did not tell the browser what to block (outside scripts, camera, microphone); a security scanner flagged it</td><td class="ok">yes</td></tr>
+  </table>
+</section>
+
+<section class="slide cover" data-n="14">
+  <div class="tag">Thank you</div>
+  <h2 style="font-style:italic; max-width:1500px">“Creativity is just connecting things.”</h2>
+  <p class="muted" style="font-size:28px; margin-top:16px">— Steve Jobs</p>
+  <p class="muted" style="margin-top:40px">Documentation in <code>docs/</code> · github.com/s33ding/galaxy-ops</p>
+</section>
+
+</body>
+</html>

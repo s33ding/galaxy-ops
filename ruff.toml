@@ -1,0 +1,37 @@
+# Lint settings for the whole repo (CI: .github/workflows/ci.yml). Run: ruff check .
+# Rules: pyflakes (F) and the pycodestyle errors that catch real bugs (E4, E7, E9), plus bandit-style
+# security checks (S) that matter for a home server reachable on the LAN.
+target-version = "py312"
+line-length = 120
+extend-exclude = [
+    ".venv",
+    "home_server/drive/static/vendor",
+    # Legacy course code (Integrative Project 4). Known issues are tracked in docs/assessment.md, not linted in CI.
+    "iot",
+    "aws/aws_lambda",
+]
+
+[lint]
+select = ["E4", "E7", "E9", "W", "F", "I", "S"]   # W, I: PEP 8 whitespace and import order
+ignore = [
+    "S101",   # assert in tests
+    "S603",   # subprocess without shell: every call here passes a fixed argv list
+    "S607",   # partial executable path: Termux tools are found on PATH by design
+    "S311",   # random is not used for secrets (secrets module is)
+    "S110",   # try/except/pass: used only around optional extras (book metadata, alerts) that must not break a request
+    "S324",   # sha1 is used for cache keys and cache-busting versions, never for security
+    "E702",   # style only (a; b on one line)
+    "E741",   # style only (variable named l)
+]
+
+[lint.per-file-ignores]
+"tests/**" = ["S104", "S105", "S106", "S108"]
+# Reviewed 2026-12-14 (docs/assessment.md): identifiers are checked against sqlite_master or a fixed list and quoted
+# with _q(); every value is a ? parameter.
+"home_server/drive/{dbview,folders,ytdl}.py" = ["S608"]
+# Reviewed: stdlib ElementTree does not load external entities and expat >= 2.4.1 blocks entity expansion bombs.
+"home_server/drive/{books,netscan}.py" = ["S314"]
+"tools/phone.py" = ["S314", "S108"]   # PC-side helper: parses uiautomator XML from the user's own phone
+# mkstemp creates private files; "/tmp" is only a fallback prefix when Termux PREFIX is missing
+"home_server/drive/pattern_auth.py" = ["S108"]
+"home_server/drive/bedrock.py" = ["S310"]   # fixed URLs only: local Ollama and AWS https endpoints

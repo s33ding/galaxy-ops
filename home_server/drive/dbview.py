@@ -2,6 +2,7 @@
 
 Safety: opened with mode=ro, PRAGMA query_only=ON and an authorizer that denies every write,
 plus a 3 s time limit and row caps, so a query cannot change the file or freeze the phone.
+Secret columns (`hidden`) read as NULL through the authorizer, so not even a custom SELECT can show them.
 """
 import sqlite3
 import time
@@ -15,6 +16,15 @@ TIME_LIMIT = 3.0
 
 _READ_OK = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION, sqlite3.SQLITE_RECURSIVE}
 _PRAGMA_OK = {"table_info", "table_xinfo", "index_list", "index_info", "foreign_key_list", "database_list"}
+
+
+def _authorizer_for(hidden: frozenset):
+    """hidden = {(table, column)}: reading those columns returns NULL (SQLITE_IGNORE), in any query."""
+    def auth(action, arg1, arg2, dbname, source):
+        if action == sqlite3.SQLITE_READ and ((arg1 or "").lower(), (arg2 or "").lower()) in hidden:
+            return sqlite3.SQLITE_IGNORE
+        return _authorizer(action, arg1, arg2, dbname, source)
+    return auth
 
 
 def _authorizer(action, arg1, arg2, dbname, source):
@@ -32,12 +42,12 @@ def is_db(path: Path) -> bool:
         return f.read(16) == b"SQLite format 3\x00"
 
 
-def connect(path: Path) -> sqlite3.Connection:
+def connect(path: Path, hidden: frozenset = frozenset()) -> sqlite3.Connection:
     if not is_db(path):
         raise ValueError("not a SQLite database")
     con = sqlite3.connect(f"file:{urllib.parse.quote(str(path))}?mode=ro", uri=True, timeout=2)
     con.execute("PRAGMA query_only = ON")
-    con.set_authorizer(_authorizer)
+    con.set_authorizer(_authorizer_for(hidden) if hidden else _authorizer)
     start = time.monotonic()
     con.set_progress_handler(lambda: 1 if time.monotonic() - start > TIME_LIMIT else 0, 20000)
     return con
@@ -55,8 +65,8 @@ def _q(name: str) -> str:
     return '"' + name.replace('"', '""') + '"'
 
 
-def tables(path: Path) -> list:
-    con = connect(path)
+def tables(path: Path, hidden: frozenset = frozenset()) -> list:
+    con = connect(path, hidden)
     try:
         out = []
         for name, kind, sql in con.execute(
@@ -74,10 +84,11 @@ def tables(path: Path) -> list:
         con.close()
 
 
-def rows(path: Path, table: str, offset: int = 0, limit: int = 100, order: str = "", desc: bool = False) -> dict:
+def rows(path: Path, table: str, offset: int = 0, limit: int = 100, order: str = "", desc: bool = False,
+         hidden: frozenset = frozenset()) -> dict:
     limit = max(1, min(int(limit), MAX_PAGE))
     offset = max(0, int(offset))
-    con = connect(path)
+    con = connect(path, hidden)
     try:
         names = {r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type IN ('table','view')")}
         if table not in names:
@@ -94,11 +105,11 @@ def rows(path: Path, table: str, offset: int = 0, limit: int = 100, order: str =
         con.close()
 
 
-def query(path: Path, sql: str) -> dict:
+def query(path: Path, sql: str, hidden: frozenset = frozenset()) -> dict:
     sql = (sql or "").strip()
     if not sql:
         raise ValueError("empty query")
-    con = connect(path)
+    con = connect(path, hidden)
     t0 = time.monotonic()
     try:
         cur = con.execute(sql)

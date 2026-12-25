@@ -1,0 +1,16 @@
+[Unit]
+Description=Keep the phones reachable (SSH 8022 + adb over Wi-Fi 5555)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+ExecStart=%h/Github/termux/tools/keepalive/phone_keepalive.sh
+Restart=always
+RestartSec=10
+# Only stop the loop on restart/stop: the adb server it may have started keeps running,
+# so open scrcpy windows and adb connections are not dropped.
+KillMode=process
+
+[Install]
+WantedBy=default.target

@@ -1,3 +1,4 @@
+#!/data/data/com.termux/files/usr/bin/bash
 output_file="output.mp4a"
 termux-microphone-record -l 10 -f $output_file
 

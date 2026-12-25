@@ -1,0 +1,61 @@
+// Trust zones and security controls of the galaxy.ops home server.
+// Render: dot -Tsvg trust-zones.dot -o trust-zones.svg && dot -Tpng -Gdpi=150 trust-zones.dot -o trust-zones.png
+digraph trust_zones {
+  graph [rankdir=LR, bgcolor="#0b0b0f", fontname="Helvetica", fontcolor="#e8e8ea", fontsize=13,
+         pad=0.4, nodesep=0.35, ranksep=0.7, compound=true,
+         label="galaxy.ops: trust zones and controls", labelloc=t, labeljust=l];
+  node  [shape=box, style="rounded,filled", fillcolor="#1a1a22", color="#55555f", fontname="Helvetica",
+         fontcolor="#e8e8ea", fontsize=11, margin="0.15,0.08"];
+  edge  [color="#9a9aa5", fontcolor="#c9c9cf", fontname="Helvetica", fontsize=9];
+
+  subgraph cluster_lan {
+    label="Zone 1: home Wi-Fi (untrusted clients)"; style="rounded,dashed"; color="#c0392b"; fontcolor="#ff6b5b";
+    browser [label="Browser\n(phone, laptop)"];
+    intruder [label="Unknown device\non the LAN", fillcolor="#2a1414", color="#c0392b"];
+  }
+
+  subgraph cluster_pc {
+    label="Zone 2: Fedora PC (edge)"; style="rounded"; color="#2e86c1"; fontcolor="#5dade2";
+    caddy [label="Caddy :443\nmkcert TLS, HTTP->HTTPS\nforward_auth for /airflow/"];
+    dns   [label="dnsmasq :53\n*.galaxy.ops\nfirewalld: LAN /24 only"];
+    tun   [label="airflow-tunnel\n127.0.0.1:18085 (SSH)"];
+  }
+
+  subgraph cluster_a9 {
+    label="Zone 3: A9 phone, Termux (no root)"; style="rounded"; color="#27ae60"; fontcolor="#58d68d";
+    allow  [label="Access list\nnginx allow/deny + sshd AllowUsers\n127.0.0.1 always allowed", fillcolor="#14261a", color="#27ae60"];
+    nginx  [label="nginx :8090 / :8443\nsecurity headers"];
+    drive  [label="Drive server.py\n127.0.0.1:5000\nsession, path checks,\nread-only SQL"];
+    secrets9 [label="Termux private home\ndrive.db, ~/.aws (600)", shape=cylinder];
+    sshd9  [label="sshd :8022\nkeys"];
+  }
+
+  subgraph cluster_a32 {
+    label="Zone 4: A32 phone"; style="rounded"; color="#27ae60"; fontcolor="#58d68d";
+    airflow [label="Airflow\n127.0.0.1:8085 only"];
+  }
+
+  subgraph cluster_aws {
+    label="Zone 5: AWS account private"; style="rounded"; color="#d68910"; fontcolor="#f5b041";
+    lambda [label="Lambda galaxy-ops-login\nscrypt compare, lockout,\nTelegram alerts"];
+    ssm    [label="SSM SecureString\nbinary-house, bot token", shape=cylinder];
+    ddb    [label="DynamoDB\nbackoff, alerts", shape=cylinder];
+  }
+
+  tg [label="Telegram\n(owner's phone)", shape=ellipse];
+
+  browser -> caddy  [label="HTTPS"];
+  browser -> dns    [label="DNS"];
+  caddy   -> allow  [label="HTTP on LAN"];
+  intruder -> allow [label="403 / ssh denied", color="#c0392b", fontcolor="#ff6b5b", style=dashed];
+  allow   -> nginx;
+  allow   -> sshd9;
+  nginx   -> drive  [label="/api/"];
+  drive   -> secrets9;
+  drive   -> lambda [label="invoke only\n(role termux-galaxy-ops-login)"];
+  lambda  -> ssm;
+  lambda  -> ddb;
+  lambda  -> tg     [label="alert"];
+  caddy   -> tun    [label="/airflow/ after\nDrive session check"];
+  tun     -> airflow [label="SSH"];
+}

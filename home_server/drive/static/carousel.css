@@ -1,0 +1,42 @@
+/* Top bar carousel (carousel.js): one scrollable row, snap, faded edges, arrows. */
+.topbar { flex-wrap: nowrap; padding-inline: max(1.5rem, calc((100% - 1440px) / 2 + 1.5rem)); }
+.rail-wrap { position: relative; flex: 1 1 0; min-width: 0; display: flex; align-items: center; }
+.rail {
+  display: flex; align-items: center; gap: .45rem; flex: 1 1 auto; min-width: 0;
+  overflow-x: auto; overflow-y: hidden; scroll-snap-type: x proximity; scroll-padding-inline: 1rem;
+  scrollbar-width: none; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; padding: 4px 2px;
+  --fade-l: 0px; --fade-r: 0px;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+          mask-image: linear-gradient(90deg, transparent 0, #000 var(--fade-l), #000 calc(100% - var(--fade-r)), transparent 100%);
+}
+.rail::-webkit-scrollbar { display: none; }
+.rail > * { flex: none; scroll-snap-align: start; }
+.rail .actions { margin-left: auto; }          /* actions stay on the right while everything fits */
+.rail.dragging { cursor: grabbing; scroll-snap-type: none; user-select: none; }
+.rail.dragging * { pointer-events: none; }
+.rail-wrap.can-prev .rail { --fade-l: 34px; }
+.rail-wrap.can-next .rail { --fade-r: 34px; }
+
+.rail-arrow {
+  position: absolute; z-index: 2; top: 50%; transform: translateY(-50%) scale(.9); width: 30px; height: 30px; padding: 0;
+  border-radius: 50%; background: var(--surface-3); color: var(--text); border: 1px solid var(--line-2); font-size: 1.1rem;
+  line-height: 1; opacity: 0; pointer-events: none; box-shadow: var(--shadow);
+  transition: opacity var(--dur) var(--ease), transform var(--dur) var(--ease), background var(--dur) var(--ease);
+}
+.rail-arrow:hover { background: var(--accent); color: var(--accent-ink); }
+.rail-arrow.prev { left: -4px; }
+.rail-arrow.next { right: -4px; }
+.rail-wrap.can-prev .prev, .rail-wrap.can-next .next { opacity: 1; pointer-events: auto; transform: translateY(-50%) scale(1); }
+
+.search { flex: 0 1 190px; min-width: 130px; }
+
+@media (max-width: 700px), (pointer: coarse) and (max-width: 900px) {
+  .topbar { flex-wrap: wrap; }
+  .brand { order: 0; flex: 1; }
+  .topbar > .actions { order: 1; margin-left: auto; }
+  .rail-wrap { order: 3; flex: 1 1 100%; }
+  .rail-arrow { display: none; }                /* touch: just swipe */
+  .search { order: 4; flex: 1 1 100%; max-width: none; }
+  .rail .tab { padding: .5rem .9rem; }
+}
+@media (prefers-reduced-motion: reduce) { .rail { scroll-behavior: auto; } }

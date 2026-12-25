@@ -1,3 +1,4 @@
+#!/data/data/com.termux/files/usr/bin/bash
 # Use termux-dialog to get input from the user
 PersonName=$(termux-dialog text -t "Enter Your Name" | jq -r '.text')
 RealAge=$(termux-dialog text -t "Enter Your Age" | jq -r '.text')

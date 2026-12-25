@@ -1,0 +1,16 @@
+[Unit]
+Description=SSH tunnel PC 127.0.0.1:18085 -> A32 Airflow 127.0.0.1:8085 (for https://galaxy.ops/airflow/)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+# Airflow listens on the phone's loopback only, so it is never reachable straight from the Wi-Fi.
+# Caddy (galaxy.caddyfile) proxies /airflow/ here after the Drive login check.
+ExecStart=/usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 \
+  -o ServerAliveCountMax=3 -L 127.0.0.1:18085:127.0.0.1:8085 a32
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=default.target

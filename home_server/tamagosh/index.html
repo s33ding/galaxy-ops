@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>Energy</title>
+<style>
+  :root { --accent: #7df9ff; }
+  html, body { margin: 0; height: 100%; overflow: hidden; color: #e9eef5; background: #030407;
+    font-family: "Helvetica Neue", Roboto, system-ui, sans-serif; user-select: none; -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent; touch-action: none; }
+  #app { position: fixed; inset: 0; touch-action: none;
+    background:
+      radial-gradient(circle at 50% 44%, rgba(90,120,255,.10), transparent 45%),
+      radial-gradient(rgba(255,255,255,.07) 1px, transparent 1.2px) 0 0 / 22px 22px,
+      #030407; }
+  #app.screensaver { background: #000; }
+  #gl { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; }
+  .hud { position: absolute; pointer-events: none; font-size: .62rem; letter-spacing: .32em; text-transform: uppercase; opacity: .55; }
+  #tl { top: 1.1rem; left: 1.3rem; }
+  #tr { top: 1.1rem; right: 3.4rem; text-align: right; }
+  #read { position: absolute; left: 1.3rem; bottom: 1.8rem; pointer-events: none; line-height: 1; }
+  #num { font-size: 4.6rem; font-weight: 100; letter-spacing: -.03em;
+    background: linear-gradient(100deg, #fff 20%, var(--accent) 60%, #c49bff 95%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  #unit { font-size: 1.1rem; font-weight: 200; margin-left: .25rem; opacity: .6; vertical-align: top; }
+  #cap { margin-top: .6rem; font-size: .62rem; letter-spacing: .38em; text-transform: uppercase; color: var(--accent); }
+  #br { position: absolute; right: 1.3rem; bottom: 1.8rem; text-align: right; pointer-events: none; font-size: .62rem; letter-spacing: .32em; text-transform: uppercase; opacity: .45; line-height: 1.9; }
+  #fs { position: absolute; top: .55rem; right: .7rem; background: none; border: 0; color: #e9eef5; font-size: 1.4rem; opacity: .35; }
+  #sim { position: absolute; left: 1.3rem; right: 1.3rem; bottom: .5rem; }
+  #app.screensaver .hud, #app.screensaver #read, #app.screensaver #br, #app.screensaver #fs, #app.screensaver #sim, :fullscreen #fs { display: none; }
+</style>
+</head>
+<body>
+<div id="app">
+  <canvas id="gl"></canvas>
+  <div class="hud" id="tl">Energy / Field</div>
+  <div class="hud" id="tr">--</div>
+  <div id="read"><span id="num">--</span><span id="unit">%</span><div id="cap">battery</div></div>
+  <div id="br"><div id="clock">--:--</div><div>drag · tap</div></div>
+  <button id="fs" title="Tela cheia" aria-label="Tela cheia">⛶</button>
+  <input id="sim" type="range" min="0" max="100" value="80" hidden aria-label="Simular bateria">
+</div>
+<script>
+// Battery-driven generative piece. Turns and drifts slowly; drag turns it (with inertia), a tap sends a ripple.
+// After ?idle= seconds (default 10) without a touch and with the battery above ?min= percent (default 85), the
+// page goes pure black with only the form. Battery source: browser API, then battery.json (battery_loop.sh on the
+// phone, for Firefox), then a test slider. ?debug=1 sends touch events to the nginx access log (GET ping?e=...).
+const q = new URLSearchParams(location.search);
+const IDLE_S = Math.max(1, +q.get("idle") || 10);
+const MIN = Math.min(100, Math.max(0, q.has("min") ? +q.get("min") : 85));
+const DEBUG = q.get("debug") === "1";
+window.ping = (e) => { if (DEBUG) fetch("ping?e=" + encodeURIComponent(e), { cache: "no-store" }).catch(() => {}); };
+const app = document.getElementById("app"), num = document.getElementById("num"), cap = document.getElementById("cap"),
+      sim = document.getElementById("sim"), clock = document.getElementById("clock");
+let pct = null, charging = false, lastTouch = Date.now();
+
+// accent per level: [r, g, b] 0..1
+const ACCENT = { high: [0.49, 0.98, 1.0], mid: [0.62, 0.66, 1.0], low: [1.0, 0.45, 0.3], charge: [0.75, 0.55, 1.0] };
+function level() {
+  if (pct === null) return "mid";
+  if (charging) return "charge";
+  return pct > MIN ? "high" : pct >= 30 ? "mid" : "low";
+}
+function render() {
+  const lv = level();
+  const saver = (Date.now() - lastTouch) / 1000 >= IDLE_S && pct !== null && pct > MIN;
+  app.className = saver ? "screensaver" : "";
+  num.textContent = pct === null ? "--" : pct;
+  cap.textContent = charging ? "charging" : lv === "low" ? "low power" : "battery";
+  clock.textContent = new Date().toTimeString().slice(0, 5);
+  document.documentElement.style.setProperty("--accent", `rgb(${ACCENT[lv].map((v) => Math.round(v * 255))})`);
+  window.energyState = { lv, pct, accent: ACCENT[lv] };
+}
+
+function goFullscreen() {   // needs a user gesture: the first touch (or the button) hides the browser bars
+  const el = document.documentElement;
+  if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen({ navigationUI: "hide" }).catch(() => {});
+}
+document.getElementById("fs").addEventListener("click", goFullscreen);
+addEventListener("pointerup", goFullscreen, { once: true });   // on release: entering fullscreen mid-drag cancels the touch
+
+function wake() { lastTouch = Date.now(); render(); }
+["touchstart", "pointerdown", "keydown", "mousemove"].forEach((e) => addEventListener(e, wake, { passive: true }));
+setInterval(render, 1000);
+
+function useSlider() {
+  src.textContent = "demo";
+  sim.hidden = false; pct = +sim.value; render();
+  sim.addEventListener("input", () => { pct = +sim.value; wake(); });
+}
+const src = document.getElementById("tr");
+function pollFile() {
+  src.textContent = location.hostname === "localhost" || location.hostname === "127.0.0.1" ? "this device" : "SM-A910F · wifi";
+  const get = () => fetch("battery.json", { cache: "no-store" }).then((r) => r.json()).then((d) => {
+    pct = Math.round(d.percentage); charging = d.status === "CHARGING"; render();
+  });
+  get().then(() => setInterval(() => get().catch(() => {}), 30000)).catch(useSlider);
+}
+if (navigator.getBattery) {
+  navigator.getBattery().then((b) => {
+    src.textContent = "this device";
+    const read = () => { pct = Math.round(b.level * 100); charging = b.charging; render(); };
+    ["levelchange", "chargingchange"].forEach((e) => b.addEventListener(e, read));
+    read();
+  }).catch(pollFile);
+} else {
+  pollFile();
+}
+render();
+</script>
+
+<script type="module">
+import * as THREE from "./vendor/three.module.js";
+
+const canvas = document.getElementById("gl");
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true }); }
+catch (e) { canvas.hidden = true; window.ping("nowebgl"); throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(42, 1, 0.1, 50);
+
+// ---- the form: ridged-noise sphere, iridescent section lines, ripple on tap
+const uniforms = {
+  uAmp: { value: 0.3 }, uLines: { value: 40 }, uAccent: { value: new THREE.Vector3(0.5, 1, 1) },
+  uRip: { value: new THREE.Vector3(0, 0, 1) }, uRipT: { value: 99 }, uTime: { value: 0 },
+};
+const mat = new THREE.ShaderMaterial({
+  uniforms,
+  vertexShader: `
+    uniform float uAmp, uRipT, uTime; uniform vec3 uRip;
+    varying vec3 vW; varying vec3 vN; varying vec3 vV; varying float vH; varying float vR;
+    float ridge(vec3 p) { return 1.0 - abs(sin(p.x * 2.3 + sin(p.y * 1.7)) * sin(p.y * 2.1 + sin(p.z * 1.9)) * sin(p.z * 2.6 + sin(p.x * 1.3))); }
+    void main() {
+      vec3 q = position + vec3(uTime * 0.03, uTime * -0.02, uTime * 0.025);   // slow drift: the relief shifts over minutes
+      float h = 0.6 * ridge(q * 1.2) + 0.3 * ridge(q * 2.6 + 3.0) + 0.1 * ridge(q * 5.5 + 7.0);
+      float d = acos(clamp(dot(normalize(position), normalize(uRip)), -1.0, 1.0));      // distance on the sphere
+      float front = uRipT * 2.2;
+      float wave = sin((d - front) * 16.0) * exp(-pow((d - front) * 3.0, 2.0)) * exp(-uRipT * 1.1);
+      vR = abs(wave);
+      vH = h;
+      vec3 p = position + normal * ((h - 0.6) * uAmp * 2.0 + wave * 0.13);
+      vW = p;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0);
+      vN = normalize(normalMatrix * normal);
+      vV = normalize(-mv.xyz);
+      gl_Position = projectionMatrix * mv;
+    }`,
+  fragmentShader: `
+    uniform float uLines; uniform vec3 uAccent;
+    varying vec3 vW; varying vec3 vN; varying vec3 vV; varying float vH; varying float vR;
+    float band(float x) { float d = abs(fract(x) - 0.5); return 1.0 - smoothstep(0.0, fwidth(x) * 1.2, 0.5 - d); }
+    vec3 iri(float t) { return 0.5 + 0.5 * cos(6.2832 * (vec3(0.0, 0.33, 0.67) + t)); }   // thin-film rainbow
+    void main() {
+      vec3 n = normalize(vN);
+      float f = 1.0 - clamp(dot(n, normalize(vV)), 0.0, 1.0);
+      float rim = pow(f, 2.5);
+      float light = clamp(dot(n, normalize(vec3(-0.4, 0.8, 0.5))), 0.0, 1.0);
+      float ink = max(band(vW.y * uLines * 0.25), band(vH * uLines * 0.16) * 0.4);
+      vec3 holo = mix(uAccent, iri(f * 0.9 + vH * 0.45 + vW.y * 0.08), 0.55);
+      vec3 base = vec3(0.008, 0.01, 0.018) + holo * (light * 0.05 + rim * 0.35);
+      vec3 line = holo * (0.35 + 0.9 * light + 1.4 * rim) + vec3(1.0) * vR * 1.5;
+      gl_FragColor = vec4(base + line * ink + holo * vR * 0.4, 1.0);
+    }`,
+});
+const sphere = new THREE.IcosahedronGeometry(1.4, 72);
+const form = new THREE.Mesh(sphere, mat);
+const HOME = new THREE.Euler(0.45, 0.7, 0.12);
+form.rotation.copy(HOME);
+scene.add(form);
+
+// ---- soft glow behind the form
+const glowTex = (() => {
+  const c = document.createElement("canvas"); c.width = c.height = 256;
+  const g = c.getContext("2d"), r = g.createRadialGradient(128, 128, 0, 128, 128, 128);
+  r.addColorStop(0, "rgba(255,255,255,.55)"); r.addColorStop(.35, "rgba(255,255,255,.12)"); r.addColorStop(1, "rgba(255,255,255,0)");
+  g.fillStyle = r; g.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+})();
+const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 }));
+glow.scale.setScalar(7.5);
+glow.position.z = -1.5;
+scene.add(glow);
+
+// ---- battery gauge: thin track, lit arc and ticks around the form (faces the camera, does not rotate)
+const gauge = new THREE.Group();
+scene.add(gauge);
+const R = 2.25;
+const trackMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.08, depthWrite: false });
+gauge.add(new THREE.Mesh(new THREE.RingGeometry(R - 0.004, R + 0.004, 256), trackMat));
+const arcMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false, blending: THREE.AdditiveBlending });
+const arc = new THREE.Mesh(new THREE.BufferGeometry(), arcMat);
+gauge.add(arc);
+const tickPts = [];
+for (let i = 0; i < 100; i++) {
+  const a = Math.PI / 2 - i / 100 * Math.PI * 2, l = i % 10 === 0 ? 0.12 : 0.05;
+  tickPts.push(Math.cos(a) * (R + 0.09), Math.sin(a) * (R + 0.09), 0, Math.cos(a) * (R + 0.09 + l), Math.sin(a) * (R + 0.09 + l), 0);
+}
+const tickGeo = new THREE.BufferGeometry();
+tickGeo.setAttribute("position", new THREE.Float32BufferAttribute(tickPts, 3));
+const tickMat = new THREE.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.22 });
+gauge.add(new THREE.LineSegments(tickGeo, tickMat));
+function setArc(p) {
+  arc.geometry.dispose();
+  const len = Math.max(0.001, p / 100) * Math.PI * 2;
+  arc.geometry = new THREE.RingGeometry(R - 0.012, R + 0.012, 256, 1, Math.PI / 2 - len, len);   // clockwise from 12 o'clock
+}
+
+function resize() {
+  renderer.setSize(innerWidth, innerHeight, false);
+  camera.aspect = innerWidth / innerHeight;
+  camera.position.set(0, 0, Math.max(7.2, 7.6 / camera.aspect));   // form and gauge fit tall (portrait) screens
+  camera.updateProjectionMatrix();
+}
+
+// ---- state from the battery
+let last = "";
+function applyState() {
+  const st = window.energyState;
+  if (!st) return false;
+  const key = `${st.lv}|${st.pct}|${innerWidth}x${innerHeight}`;
+  if (key === last) return false;
+  last = key;
+  resize();
+  const p = st.pct == null ? 50 : st.pct;
+  uniforms.uLines.value = 30 + 40 * p / 100;      // fuller battery, finer lines
+  uniforms.uAmp.value = 0.18 + 0.22 * p / 100;
+  uniforms.uAccent.value.set(...st.accent);
+  arcMat.color.setRGB(...st.accent);
+  glow.material.color.setRGB(...st.accent);
+  form.scale.setScalar(0.92 + 0.16 * p / 100);
+  setArc(p);
+  return true;
+}
+
+// ---- interaction: drag = turn with inertia, tap = ripple, double-tap = reset.
+const vel = { x: 0, y: 0 };
+let drag = null, downAt = 0, lastTap = 0, ripStart = -1;
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+
+// Always moving slowly: a gentle spin and a drifting relief. Touch adds inertia and ripples on top.
+const SPIN = 0.0016;          // rad per frame at rest
+const FRAME_MS = 1000 / 30;   // ~30 fps is plenty for slow motion and saves battery
+let lastFrame = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (now - lastFrame < FRAME_MS) return;
+  lastFrame = now;
+  if (!drag) { vel.x *= 0.95; vel.y *= 0.95; }
+  form.rotation.y += SPIN + vel.x;
+  form.rotation.x += vel.y;
+  if (!drag) form.rotation.x += (HOME.x - form.rotation.x) * 0.004;   // drifts back upright, slowly
+  uniforms.uTime.value = now / 1000;
+  uniforms.uRipT.value = ripStart < 0 ? 99 : (now - ripStart) / 1000;
+  renderer.render(scene, camera);
+}
+function kick() {}
+requestAnimationFrame(frame);
+
+function ripple(e) {
+  ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  ray.setFromCamera(ndc, camera);
+  const hit = ray.intersectObject(form)[0];
+  if (!hit) return;
+  uniforms.uRip.value.copy(form.worldToLocal(hit.point.clone()));
+  ripStart = performance.now();
+  window.ping("ripple");
+}
+
+// Touch events where available (Firefox Android delivered no pointermove during a drag), pointer events otherwise.
+function start(x, y) {
+  window.ping("down");
+  drag = { x, y, moved: 0 };
+  vel.x = vel.y = 0;
+  downAt = performance.now();
+  kick();
+}
+function move(x, y) {
+  if (!drag) return;
+  const dx = x - drag.x, dy = y - drag.y;
+  drag.moved += Math.abs(dx) + Math.abs(dy);
+  vel.x = dx * 0.006; vel.y = dy * 0.006;
+  drag.x = x; drag.y = y;
+}
+function end(x, y) {
+  if (!drag) return;
+  window.ping("up" + Math.round(drag.moved));
+  const tap = drag.moved < 12 && performance.now() - downAt < 300;
+  drag = null;
+  if (!tap) return;
+  if (performance.now() - lastTap < 350) { form.rotation.copy(HOME); vel.x = vel.y = 0; }
+  else ripple({ clientX: x, clientY: y });
+  lastTap = performance.now();
+  kick();
+}
+if ("ontouchstart" in window) {
+  const pt = (e) => e.changedTouches[0];
+  canvas.addEventListener("touchstart", (e) => { e.preventDefault(); start(pt(e).clientX, pt(e).clientY); }, { passive: false });
+  canvas.addEventListener("touchmove", (e) => { e.preventDefault(); move(pt(e).clientX, pt(e).clientY); }, { passive: false });
+  canvas.addEventListener("touchend", (e) => { end(pt(e).clientX, pt(e).clientY); goFullscreen(); });
+  canvas.addEventListener("touchcancel", (e) => end(pt(e).clientX, pt(e).clientY));
+} else {
+  canvas.addEventListener("pointerdown", (e) => { try { canvas.setPointerCapture(e.pointerId); } catch (_) {} start(e.clientX, e.clientY); });
+  canvas.addEventListener("pointermove", (e) => move(e.clientX, e.clientY));
+  canvas.addEventListener("pointerup", (e) => end(e.clientX, e.clientY));
+  canvas.addEventListener("pointercancel", (e) => end(e.clientX, e.clientY));
+}
+
+setInterval(applyState, 500);
+addEventListener("resize", () => { last = ""; });
+applyState();
+renderer.render(scene, camera);
+window.ping("ready");
+</script>
+</body>
+</html>

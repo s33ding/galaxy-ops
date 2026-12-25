@@ -1,0 +1,13 @@
+# Owners are asked to review every change to their paths. One maintainer today; add people per area as needed.
+*                                   @s33ding
+
+# Security-sensitive: login, lockout, access list, vault, scanner scope, IAM, CI
+/home_server/drive/*auth*.py        @s33ding
+/home_server/drive/backoff.py       @s33ding
+/home_server/drive/access.py        @s33ding
+/home_server/drive/locker.py        @s33ding
+/home_server/drive/netscan.py       @s33ding
+/tools/aws/                         @s33ding
+/aws/iam_policies/                  @s33ding
+/home_server/galaxy_ops/            @s33ding
+/.github/                           @s33ding

@@ -9,3 +9,11 @@ response.json
 .DS_Store
 *.session
 home_server/drive/static/vendor/
+apks/
+
+# local checks (CONTRIBUTING.md)
+.venv-dev/
+.coverage
+coverage.xml
+.pytest_cache/
+.ruff_cache/

@@ -1,0 +1,32 @@
+name: Bug report
+description: Something does not work (a script, the Drive, a phone service)
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Do not report security problems here: see SECURITY.md (private advisory)."
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [ssh_con / screen_wifi / keepalive, Drive (home_server/drive), galaxy.ops (Caddy), Airflow (A32), AWS / Lambda, Termux setup, Other]
+    validations:
+      required: true
+  - type: dropdown
+    id: device
+    attributes:
+      label: Where it runs
+      options: [PC (Fedora), A9 (SM-A910F), A32 (SM-A325M), AWS]
+      multiple: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, what you expected
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps and output
+      description: Commands and logs. Remove IPs you do not want public, passwords and tokens.
+      render: shell

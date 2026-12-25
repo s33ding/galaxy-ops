@@ -4,7 +4,6 @@ A share is a random 128-bit token bound to one store + path, with an expiry. GET
 file without login until it expires; nothing else is reachable with it.
 """
 import io
-import os
 import secrets
 import socket
 import time

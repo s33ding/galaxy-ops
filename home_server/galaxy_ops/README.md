@@ -5,6 +5,19 @@
 | https://galaxy.ops | **main site**: Drive (login, file manager, three.js background), `192.168.15.51:8090` |
 | https://drive.galaxy.ops | same Drive site (alias) |
 | https://hello.galaxy.ops | nginx hello world, `192.168.15.51:8080` |
+| https://galaxy.ops/airflow/ | Airflow on the **A32**, only after the Drive login (pattern) |
+
+### Airflow (`/airflow/`)
+```
+browser ─► Caddy ─forward_auth (cookie)─► Drive /api/stores on the A9 ── 200 ─► tunnel 127.0.0.1:18085 ─ssh─► A32 127.0.0.1:8085
+                                                                        401 ─► redirect to / (Drive login)
+```
+Airflow has no password of its own (`simple_auth_manager_all_admins`): the Drive login is the only gate, so Airflow
+listens on the A32 loopback and the PC reaches it over SSH. Tunnel: `airflow-tunnel.service` (systemd `--user`):
+```
+install -D -m 644 airflow-tunnel.service ~/.config/systemd/user/ && systemctl --user enable --now airflow-tunnel
+```
+`502` on /airflow/: tunnel down (`systemctl --user status airflow-tunnel`) or Airflow down on the A32 (`sv status airflow`).
 
 ```
 browser ──https──► Caddy on 127.0.0.1:443 (this PC, mkcert certificate) ──http──► phone 192.168.15.51:8080 / :8090

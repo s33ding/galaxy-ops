@@ -110,6 +110,7 @@ fi
 # ---------------------------------------------------------------------------
 if [ -d /data/data/com.termux ]; then
     DL=/storage/emulated/0/Download          # needs storage permission
+    export PATH="$HOME/.local/bin:$PATH"
     alias ls='ls --color=auto'
     alias grep='grep --color=auto'
     alias dl='cd "$DL"'
@@ -123,8 +124,14 @@ if [ -d /data/data/com.termux ]; then
     if [ ! -f ~/.ssh_off ]; then
         sv-enable sshd >/dev/null 2>&1 || pgrep -x sshd >/dev/null || sshd
     fi
-    alias ssh-on='bash "$DL/ssh-on.sh"'
-    alias ssh-off='bash "$DL/ssh-off.sh"'
+    alias ssh-on='bash "$DL/Scripts/tools/ssh-on.sh"'
+    alias ssh-off='bash "$DL/Scripts/tools/ssh-off.sh"'
+    alias pgt='bash "$DL/Scripts/tools/pgt.sh"'   # PC Postgres, schema termux (needs PC tunnel.sh on)
+    # Jump between phones (same ssh_con.sh as the PC, Wi-Fi only from a phone). Setup: termux/sync_phones.sh
+    alias ssh_con='bash "$DL/Scripts/tools/ssh_con.sh"'
+    alias a9='bash "$DL/Scripts/tools/ssh_con.sh" a9'
+    alias a32='bash "$DL/Scripts/tools/ssh_con.sh" a32'
+    alias s21='bash "$DL/Scripts/tools/ssh_con.sh" s21'
     pgrep -f "nginx: master" >/dev/null || { command -v nginx >/dev/null && nginx; }
     command -v drive-start >/dev/null && drive-start >/dev/null 2>&1   # Drive backend (port 8090 via nginx)
 

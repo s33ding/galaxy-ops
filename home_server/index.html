@@ -1,2 +1,36 @@
-<!doctype html><html><head><meta charset="utf-8"><title>Hello</title></head>
-<body><h1>Hello, World!</h1><p>Served by nginx on Termux (SM-A910F).</p></body></html>
+<html>
+  <body>
+    <h1>YouTube Downloader</h1>
+    <input type='text' id='youtubeLink' placeholder='Enter YouTube link'/>
+    <button onclick='downloadVideo()'>Download</button>
+    <h2>Downloaded Videos</h2>
+    <ul id='videoList'></ul>
+    <script>
+      function downloadVideo() {
+        var youtubeLink = document.getElementById('youtubeLink').value;
+        // Add logic to send the YouTube link to the back-end and update the video list
+      }
+    </script>
+  </body>
+</html>
+<html>
+  <body>
+    <h1>YouTube Downloader</h1>
+    <input type='text' id='youtubeLink' placeholder='Enter YouTube link' oninput='updateLiveInput()'/>
+    <button onclick='downloadVideo()'>Download</button>
+    <h2>Downloaded Videos</h2>
+    <ul id='videoList'></ul>
+    <script>
+      function updateLiveInput() {
+        var youtubeLink = document.getElementById('youtubeLink').value;
+        document.getElementById('liveInput').innerText = 'Live Input: ' + youtubeLink;
+      console.log('updateLiveInput called');
+      }
+      function downloadVideo() {
+        var youtubeLink = document.getElementById('youtubeLink').value;
+        // Add logic to send the YouTube link to the back-end and update the video list
+      }
+    </script>
+    <p id='liveInput'></p>
+  </body>
+</html>

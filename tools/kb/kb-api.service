@@ -1,0 +1,17 @@
+[Unit]
+Description=Librarian agent API (CrewAI + Ollama + pgvector) on 127.0.0.1:8765 for the Drive AI chat
+After=network-online.target
+
+[Service]
+Type=simple
+# KB_DIR is replaced by install.sh. Listens on the PC loopback only; the phone gets it through kb-tunnel.
+WorkingDirectory=KB_DIR
+ExecStart=KB_DIR/.venv/bin/python kb_api.py
+Environment=PYTHONUNBUFFERED=1
+# 3B answers about 2x faster than llama3.1:8b on the PC CPU (4.5 vs 2.2 tokens/s). KB_API_CREW=1 = full CrewAI agent.
+Environment=KB_API_MODEL=llama3.2:3b KB_API_MAX_TOKENS=350
+Restart=on-failure
+RestartSec=10
+
+[Install]
+WantedBy=default.target

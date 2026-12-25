@@ -1,0 +1,9 @@
+flowchart LR
+  p[pattern] --> f[fingerprint<br/>slow to compute]
+  f --> e[sealed envelope]
+  e --> c1[(vault in<br/>account 1)]
+  k[(seal key<br/>in account 2)]
+  c1 --> n{cloud compares<br/>with the drawing}
+  k --> n
+  n -- match --> ok([log in])
+  n -- no match --> no([lockout + alert])

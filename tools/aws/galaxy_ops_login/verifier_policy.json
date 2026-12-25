@@ -1,0 +1,3 @@
+{"Version": "2012-10-17", "Statement": [{"Effect": "Allow", "Action": "ssm:GetParameter",
+  "Resource": ["arn:aws:ssm:us-east-1:408411726795:parameter/draw_cipher/galaxy-ops-login",
+               "arn:aws:ssm:us-east-1:408411726795:parameter/draw_cipher/galaxy-ops-gpg"]}]}

@@ -1,0 +1,14 @@
+{
+  "_comment": "Names and settings only. Pattern hashes live in SSM /draw_cipher/<name>; key_param is the NAME of the SSM parameter (account private) that holds the AES key.",
+  "group": "galaxy-ops",
+  "grid": 3,
+  "profile": "s33ding",
+  "region": "us-east-1",
+  "allow_change": true,
+  "history": true,
+  "key_param": "binary-house",
+  "patterns": {
+    "galaxy-ops-login": "Drive login pattern (galaxy.ops)",
+    "galaxy-ops-gpg": "Second factor for GPG lock/unlock"
+  }
+}

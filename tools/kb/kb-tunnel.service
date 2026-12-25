@@ -1,0 +1,15 @@
+[Unit]
+Description=Reverse SSH tunnel phone 127.0.0.1:8765 -> PC 127.0.0.1:8765 (librarian API, Drive "Livros" chat)
+After=network-online.target kb-api.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+# The PC opens the connection, so the API never listens on the Wi-Fi. Only the phone's loopback sees it.
+ExecStart=/usr/bin/ssh -N -o BatchMode=yes -o ExitOnForwardFailure=yes -o ServerAliveInterval=15 \
+  -o ServerAliveCountMax=3 -R 127.0.0.1:8765:127.0.0.1:8765 termux
+Restart=always
+RestartSec=15
+
+[Install]
+WantedBy=default.target
