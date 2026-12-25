@@ -2,5 +2,5 @@
 pytest==9.2.0
 pytest-cov==7.1.0
 boto3>=1.40          # imported by the Lambda module (tests replace every AWS call with fakes)
-cryptography>=45
+cryptography>=51.0.1
 segno>=1.6           # imported by shares.py
